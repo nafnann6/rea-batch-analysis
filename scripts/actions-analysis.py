@@ -26,6 +26,8 @@ if mode=='redreader':
  run('redreader-application',['inspect-android-class',apk,'org.quantumbadger.redreader.RedReader','--detail','complete'])
  run('redreader-onCreate',['inspect-android-method',apk,'org.quantumbadger.redreader.RedReader','onCreate','--detail','complete'])
  run('redreader-signature',['inspect-apk-signature',apk,'--detail','complete'])
+ run('redreader-config-parser',['inspect-android-method',apk,'org.quantumbadger.redreader.common.General','parseConfig','--detail','complete'])
+ run('redreader-config-lambda',['inspect-android-method',apk,'kotlin.collections.AbstractMap$$ExternalSyntheticLambda0','invoke','--overload-index','0','--detail','complete'])
  # Same entries, different APK envelope: preserve exact input distinction.
  with zipfile.ZipFile(apk) as a,zipfile.ZipFile(PACK/'RedReader-v1.27.apk') as b:
   (OUT/'redreader-member-comparison.json').write_text(json.dumps({'same_names':a.namelist()==b.namelist(),'changed_members':[n for n in a.namelist() if a.read(n)!=b.read(n)]},indent=2))
@@ -33,6 +35,8 @@ elif mode=='beeper-android':
  apkm=next(PACK.glob('*.apkm'));dest=EXT/'beeper-android'
  with zipfile.ZipFile(apkm) as z:z.extractall(dest)
  run('beeper-android-package',['inspect-android-package',dest/'base.apk','--detail','complete'])
+ with zipfile.ZipFile(dest/'split_config.arm64_v8a.apk') as z:z.extract('lib/arm64-v8a/libgojni.so',dest)
+ run('beeper-android-go',['inspect-go-binary',dest/'lib/arm64-v8a/libgojni.so','--max-input-bytes','268435456','--detail','complete'],600)
  run('beeper-android-reddit-classes',['search-android-classes',dest/'base.apk','reddit'])
  run('beeper-android-Reddit-classes',['search-android-classes',dest/'base.apk','Reddit'])
  # Record selected strings in APK members, bounded excerpts retain exact offsets.
@@ -58,6 +62,9 @@ elif mode=='beeper-desktop':
     prefix='Beeper Desktop.app/Contents/Resources/app/'
     if n.startswith(prefix) and not n.endswith('/'):
      p=app/n[len(prefix):];p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(n))
+  native_old=next(app.rglob('*.node'))
+  candidates=[p for p in app.rglob('*.node') if 'beeper-client-sdk' in str(p)]
+  if candidates:run('beeper-'+ver+'-go',['inspect-go-binary',candidates[0],'--max-input-bytes','268435456','--detail','complete'],600)
   # Select package metadata and entry point; archive-wide byte search below covers Reddit candidates.
   run('beeper-'+ver,['analyze-javascript-application',app,'--source-path','build/main/index.mjs','--semantic-analysis','structure-only','--detail','summary','--evidence_output',OUT/f'beeper-{ver}-bundle.json'],600)
  with zipfile.ZipFile(PACK/'BeeperDesktop.dxt') as z:z.extractall(EXT/'beeper-dxt')
