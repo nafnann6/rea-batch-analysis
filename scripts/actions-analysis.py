@@ -26,8 +26,8 @@ if mode=='redreader':
  run('redreader-application',['inspect-android-class',apk,'org.quantumbadger.redreader.RedReader','--detail','complete'])
  run('redreader-onCreate',['inspect-android-method',apk,'org.quantumbadger.redreader.RedReader','onCreate','--detail','complete'])
  run('redreader-signature',['inspect-apk-signature',apk,'--detail','complete'])
- run('redreader-config-parser',['inspect-android-method',apk,'org.quantumbadger.redreader.common.General','parseConfig','--detail','complete'])
  run('redreader-config-lambda',['inspect-android-method',apk,'kotlin.collections.AbstractMap$$ExternalSyntheticLambda0','invoke','--overload-index','0','--detail','complete'])
+ subprocess.run([sys.executable,'scripts/decode-config.py',str(apk),str(OUT/'redreader-onCreate.json'),str(OUT/'redreader-decoded-config.json')],check=True)
  # Same entries, different APK envelope: preserve exact input distinction.
  with zipfile.ZipFile(apk) as a,zipfile.ZipFile(PACK/'RedReader-v1.27.apk') as b:
   (OUT/'redreader-member-comparison.json').write_text(json.dumps({'same_names':a.namelist()==b.namelist(),'changed_members':[n for n in a.namelist() if a.read(n)!=b.read(n)]},indent=2))
