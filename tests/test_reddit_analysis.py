@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 spec = importlib.util.spec_from_file_location('reddit_analysis', Path(__file__).parents[1] / 'scripts/reddit_analysis.py')
@@ -12,7 +13,8 @@ spec.loader.exec_module(module)
 
 
 class ArchiveInspection(unittest.TestCase):
-    def test_xapk_preserves_identity_and_private_plan(self):
+    @patch.object(module.subprocess, "run")
+    def test_xapk_preserves_identity_and_private_plan(self, resource_run):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             pack, out, ext = [root / name for name in ('packages', 'results', 'extracted')]

@@ -4,8 +4,10 @@ import json
 import pathlib
 import re
 import zipfile
+import subprocess
+import sys
 
-PATTERN = re.compile(rb'client[_-]?id|client[_-]?secret|redirect[_-]?uri|code[_-]?challenge|code[_-]?verifier|oauth|authorize|access[_-]?token|refresh[_-]?token|device[_-]?id|android[_-]?id|reddit://|https?://[^\s]*reddit', re.I)
+PATTERN = re.compile(rb'client[_-]?id|client[_-]?secret|redirect[_-]?uri|code[_-]?challenge|code[_-]?verifier|oauth|authorize|access[_-]?token|refresh[_-]?token|pkce|S256|scope|device[_-]?id|android[_-]?id|reddit://|https?://[^\s]*reddit', re.I)
 ALLOWED = {'inspect-android-class', 'inspect-android-method', 'search-android-classes'}
 
 
@@ -60,6 +62,9 @@ def analyze(pack, out, ext, run):
     if len(code_apks) != 1:
         raise ValueError('Need explicit selection for multiple code APKs')
     base = code_apks[0]
+    subprocess.run([sys.executable, 'scripts/android-resource-strings.py', str(base), str(out/'reddit-resource-strings.json')], check=True)
+    subprocess.run([sys.executable, 'scripts/android-resource-values.py', str(base), str(out/'reddit-resource-strings.json'), str(out/'reddit-resource-values.json')], check=True)
+    subprocess.run([sys.executable, 'scripts/dex-auth-candidates.py', str(base), str(out/'reddit-dex-candidates.json'), str(out/'reddit-resource-values.json')], check=True)
     run('reddit-package', ['inspect-android-package', base, '--detail', 'complete'])
     plan_file = pack / 'investigation.json'
     if plan_file.exists():
