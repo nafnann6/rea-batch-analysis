@@ -1,0 +1,40 @@
+name: Red receiver encrypted build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REA_ARCHIVE_KEY: ${{ secrets.REA_ARCHIVE_KEY }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Fetch and decrypt receiver source
+        run: |
+          mkdir -p receiver sealed
+          gh release download encrypted-input-v1 --repo "$GITHUB_REPOSITORY" --pattern red-receiver-source.enc --dir sealed
+          python3 scripts/crypt-bundle.py decrypt sealed/red-receiver-source.enc "$RUNNER_TEMP/source.tar.gz"
+          tar -xzf "$RUNNER_TEMP/source.tar.gz" -C receiver
+          rm "$RUNNER_TEMP/source.tar.gz"
+      - name: Build and sign small native receiver
+        run: |
+          cd receiver
+          export RECEIVER_KEYSTORE="$RUNNER_TEMP/receiver-signing.jks"
+          export RECEIVER_KEY_PASSWORD=$(openssl rand -hex 24)
+          keytool -genkeypair -keystore "$RECEIVER_KEYSTORE" -storepass "$RECEIVER_KEY_PASSWORD" -keypass "$RECEIVER_KEY_PASSWORD" -alias receiver -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Red Receiver, O=Aidark Dev'
+          bash android/build.sh > build-report.txt 2>&1
+          mkdir -p output
+          cp build/red-receiver.apk build-report.txt "$RECEIVER_KEYSTORE" output/
+          printf '%s' "$RECEIVER_KEY_PASSWORD" > output/signing-password
+          sha256sum output/red-receiver.apk > output/sha256.txt
+          tar -czf "$RUNNER_TEMP/result.tar.gz" -C output .
+          python3 ../scripts/crypt-bundle.py encrypt "$RUNNER_TEMP/result.tar.gz" ../sealed/red-receiver-result.enc
+          rm "$RUNNER_TEMP/result.tar.gz" "$RECEIVER_KEYSTORE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: encrypted-red-receiver
+          path: sealed/red-receiver-result.enc
+          retention-days: 14
