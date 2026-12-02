@@ -25,15 +25,21 @@ jobs:
           export RECEIVER_KEYSTORE="$RUNNER_TEMP/receiver-signing.jks"
           export RECEIVER_KEY_PASSWORD=$(openssl rand -hex 24)
           keytool -genkeypair -keystore "$RECEIVER_KEYSTORE" -storepass "$RECEIVER_KEY_PASSWORD" -keypass "$RECEIVER_KEY_PASSWORD" -alias receiver -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Red Receiver, O=Aidark Dev'
+          set +e
           bash android/build.sh > build-report.txt 2>&1
+          result=$?
+          set -e
           mkdir -p output
-          cp build/red-receiver.apk build-report.txt "$RECEIVER_KEYSTORE" output/
+          cp build-report.txt "$RECEIVER_KEYSTORE" output/
+          cp build/red-receiver.apk output/ 2>/dev/null || true
           printf '%s' "$RECEIVER_KEY_PASSWORD" > output/signing-password
-          sha256sum output/red-receiver.apk > output/sha256.txt
+          if [ -e output/red-receiver.apk ]; then sha256sum output/red-receiver.apk > output/sha256.txt; fi
           tar -czf "$RUNNER_TEMP/result.tar.gz" -C output .
           python3 ../scripts/crypt-bundle.py encrypt "$RUNNER_TEMP/result.tar.gz" ../sealed/red-receiver-result.enc
           rm "$RUNNER_TEMP/result.tar.gz" "$RECEIVER_KEYSTORE"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+          exit "$result"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: encrypted-red-receiver
           path: sealed/red-receiver-result.enc
