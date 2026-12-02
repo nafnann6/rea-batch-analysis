@@ -65,6 +65,7 @@ def analyze(pack, out, ext, run):
     subprocess.run([sys.executable, 'scripts/android-resource-strings.py', str(base), str(out/'reddit-resource-strings.json')], check=True)
     subprocess.run([sys.executable, 'scripts/android-resource-values.py', str(base), str(out/'reddit-resource-strings.json'), str(out/'reddit-resource-values.json')], check=True)
     subprocess.run([sys.executable, 'scripts/dex-auth-candidates.py', str(base), str(out/'reddit-dex-candidates.json'), str(out/'reddit-resource-values.json')], check=True)
+    subprocess.run([sys.executable, 'scripts/dex-auth-annotations.py', str(base), str(out/'reddit-auth-annotations.json')], check=True)
     run('reddit-package', ['inspect-android-package', base, '--detail', 'complete'])
     plan_file = pack / 'investigation.json'
     if plan_file.exists():
