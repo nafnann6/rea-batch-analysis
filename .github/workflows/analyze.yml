@@ -7,7 +7,7 @@ on:
         required: true
         default: redreader
         type: choice
-        options: [redreader, beeper-android, beeper-desktop]
+        options: [redreader, beeper-android, beeper-desktop, reddit-official]
 permissions:
   contents: read
 concurrency:

@@ -16,7 +16,10 @@ for name,digest in manifest.items():
  if p.exists():assert hashlib.sha256(p.read_bytes()).hexdigest()==digest,name
 (OUT/'package-hashes.json').write_text(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in PACK.iterdir() if p.is_file()},indent=2))
 mode=sys.argv[1]
-if mode=='redreader':
+if mode=='reddit-official':
+ from reddit_analysis import analyze
+ analyze(PACK,OUT,EXT,run)
+elif mode=='redreader':
  apk=PACK/'redreader-1-27.apk'; cls='org.quantumbadger.redreader.reddit.api.RedditOAuth'
  run('redreader-package',['inspect-android-package',apk,'--detail','complete'])
  run('redreader-globalconfig',['inspect-android-class',apk,'org.quantumbadger.redreader.common.GlobalConfig','--detail','complete'])
